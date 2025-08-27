@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Ekstraksi Dokumen Cerdas - DLH</title>
+    
+    <!-- Menggunakan Tailwind CSS untuk styling modern -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Menggunakan Google Fonts untuk tipografi yang lebih baik -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Custom styling untuk body dan font */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Abu-abu muda */
+        }
+        /* Styling untuk file input yang disembunyikan */
+        .file-input-hidden {
+            width: 0.1px;
+            height: 0.1px;
+            opacity: 0;
+            overflow: hidden;
+            position: absolute;
+            z-index: -1;
+        }
+        /* Efek transisi untuk semua elemen */
+        * {
+            transition: all 0.2s ease-in-out;
+        }
+        /* Animasi spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #059669; /* Hijau emerald */
+            animation: spin 1s ease infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="min-h-screen flex flex-col items-center justify-center p-4">
+        
+        <!-- Header Utama -->
+        <header class="text-center mb-8">
+            <div class="flex justify-center items-center gap-4 mb-2">
+                 <svg class="w-12 h-12 text-emerald-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75l3 3m0 0l3-3m-3 3v-7.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <h1 class="text-4xl font-bold text-gray-900">Sistem Ekstraksi Dokumen Cerdas</h1>
+            </div>
+            <p class="text-lg text-gray-600">Dinas Lingkungan Hidup</p>
+        </header>
+
+        <!-- Kontainer Aplikasi Utama -->
+        <main class="w-full max-w-4xl bg-white rounded-2xl shadow-lg p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+            
+            <!-- Panel Kiri: Input Pengguna -->
+            <div class="flex flex-col space-y-6">
+                <div>
+                    <label for="template-select" class="block text-sm font-medium text-gray-700 mb-2">1. Pilih Jenis Dokumen Tujuan</label>
+                    <select id="template-select" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                        <option value="">-- Memuat template... --</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">2. Unggah Dokumen Sumber</label>
+                    <label for="file-upload" id="file-drop-area" class="flex flex-col items-center justify-center w-full h-32 px-4 border-2 border-gray-300 border-dashed rounded-lg cursor-pointer bg-gray-50 hover:bg-gray-100">
+                        <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                            <svg class="w-8 h-8 mb-3 text-gray-500" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 20 16">
+                                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"/>
+                            </svg>
+                            <p id="file-upload-text" class="mb-2 text-sm text-gray-500 text-center"><span class="font-semibold">Klik untuk mengunggah</span> atau seret file ke sini</p>
+                        </div>
+                        <input id="file-upload" type="file" class="file-input-hidden" accept="image/png, image/jpeg, image/jpg">
+                    </label>
+                </div>
+
+                <div>
+                    <label for="keywords-input" class="block text-sm font-medium text-gray-700 mb-2">3. Data yang Ingin Diekstrak (Kata Kunci)</label>
+                    <textarea id="keywords-input" rows="5" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500" placeholder="Contoh: Nama Pelapor, Lokasi Kejadian, Uraian Pengaduan..."></textarea>
+                </div>
+
+                <button id="process-button" class="w-full bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 disabled:bg-gray-400 disabled:cursor-not-allowed">
+                    Proses & Hasilkan Dokumen
+                </button>
+            </div>
+
+            <!-- Panel Kanan: Status dan Hasil -->
+            <div id="output-panel" class="flex flex-col items-center justify-center bg-gray-50 rounded-lg p-6 text-center border">
+                <!-- Status Awal -->
+                <div id="status-initial">
+                    <svg class="w-16 h-16 mx-auto text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m5.231 13.481L15 17.25m-4.5 0l-2.268-2.268M6.375 6.375l2.268 2.268M15 17.25a2.25 2.25 0 01-2.25 2.25H11.25a2.25 2.25 0 01-2.25-2.25v-1.5a2.25 2.25 0 012.25-2.25H12.75a2.25 2.25 0 012.25 2.25v1.5z" />
+                    </svg>
+                    <h3 class="mt-4 text-lg font-medium text-gray-800">Menunggu Perintah</h3>
+                    <p class="mt-1 text-sm text-gray-500">Silakan pilih template dan unggah dokumen sumber untuk memulai proses.</p>
+                </div>
+                
+                <!-- Status Loading -->
+                <div id="status-loading" class="hidden">
+                    <div class="spinner"></div>
+                    <h3 class="mt-4 text-lg font-medium text-gray-800">Sedang Memproses...</h3>
+                    <p class="mt-1 text-sm text-gray-500">Sistem AI sedang menganalisis dokumen Anda. Mohon tunggu sejenak.</p>
+                </div>
+
+                <!-- Status Sukses -->
+                <div id="status-success" class="hidden">
+                    <svg class="w-16 h-16 mx-auto text-green-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h3 class="mt-4 text-lg font-medium text-gray-800">Proses Berhasil!</h3>
+                    <p class="mt-1 text-sm text-gray-500">Dokumen baru Anda telah berhasil dibuat dan siap untuk diunduh.</p>
+                    <p class="mt-4 text-xs text-gray-500">Unduhan akan dimulai secara otomatis.</p>
+                </div>
+
+                <!-- Status Error -->
+                <div id="status-error" class="hidden">
+                    <svg class="w-16 h-16 mx-auto text-red-500" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                    <h3 class="mt-4 text-lg font-medium text-gray-800">Terjadi Kesalahan</h3>
+                    <p id="error-message" class="mt-1 text-sm text-red-600">Pesan error akan ditampilkan di sini.</p>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="text-center mt-8 text-sm text-gray-500">
+            <p>&copy; 2025 Dinas Lingkungan Hidup. Didukung oleh Teknologi AI.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- Elemen-elemen UI ---
+            const templateSelect = document.getElementById('template-select');
+            const fileUpload = document.getElementById('file-upload');
+            const fileDropArea = document.getElementById('file-drop-area');
+            const fileUploadText = document.getElementById('file-upload-text');
+            const keywordsInput = document.getElementById('keywords-input');
+            const processButton = document.getElementById('process-button');
+            
+            // Panel Status
+            const statusInitial = document.getElementById('status-initial');
+            const statusLoading = document.getElementById('status-loading');
+            const statusSuccess = document.getElementById('status-success');
+            const statusError = document.getElementById('status-error');
+            const errorMessage = document.getElementById('error-message');
+
+            // --- Variabel State ---
+            let presets = {};
+            let selectedFile = null;
+            const API_BASE_URL = 'http://127.0.0.1:8000/api'; // Pastikan ini sesuai dengan alamat server Flask Anda
+
+            // --- Fungsi-fungsi ---
+
+            // Fungsi untuk mengelola tampilan panel status
+            function showStatus(status, message = '') {
+                statusInitial.classList.add('hidden');
+                statusLoading.classList.add('hidden');
+                statusSuccess.classList.add('hidden');
+                statusError.classList.add('hidden');
+
+                switch (status) {
+                    case 'loading':
+                        statusLoading.classList.remove('hidden');
+                        break;
+                    case 'success':
+                        statusSuccess.classList.remove('hidden');
+                        break;
+                    case 'error':
+                        errorMessage.textContent = message;
+                        statusError.classList.remove('hidden');
+                        break;
+                    default: // 'initial'
+                        statusInitial.classList.remove('hidden');
+                }
+            }
+            
+            // Fungsi untuk memeriksa dan mengaktifkan tombol proses
+            function checkProcessButtonState() {
+                const templateSelected = templateSelect.value !== '';
+                const fileSelected = selectedFile !== null;
+                processButton.disabled = !(templateSelected && fileSelected);
+            }
+
+            // Memuat preset template dari API
+            async function loadPresets() {
+                try {
+                    const response = await fetch(`${API_BASE_URL}/presets`);
+                    if (!response.ok) throw new Error('Gagal memuat template dari server.');
+                    
+                    presets = await response.json();
+                    templateSelect.innerHTML = '<option value="">-- Pilih Template --</option>'; // Reset
+                    
+                    for (const key in presets) {
+                        const option = document.createElement('option');
+                        option.value = key;
+                        option.textContent = presets[key].title;
+                        templateSelect.appendChild(option);
+                    }
+                } catch (error) {
+                    showStatus('error', error.message);
+                    templateSelect.innerHTML = '<option value="">Gagal memuat</option>';
+                }
+            }
+
+            // Fungsi utama untuk memproses dokumen
+            async function processDocument() {
+                if (processButton.disabled) return;
+
+                showStatus('loading');
+                processButton.disabled = true;
+
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+                formData.append('prompt', keywordsInput.value);
+                formData.append('template_key', templateSelect.value);
+
+                try {
+                    const response = await fetch(`${API_BASE_URL}/generate`, {
+                        method: 'POST',
+                        body: formData,
+                    });
+
+                    if (response.ok) {
+                        // Jika sukses, server akan mengirim file
+                        const blob = await response.blob();
+                        const downloadUrl = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.style.display = 'none';
+                        a.href = downloadUrl;
+                        
+                        // Mendapatkan nama file dari header
+                        const disposition = response.headers.get('Content-Disposition');
+                        let filename = 'dokumen_hasil.docx';
+                        if (disposition && disposition.indexOf('attachment') !== -1) {
+                            const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                            const matches = filenameRegex.exec(disposition);
+                            if (matches != null && matches[1]) {
+                                filename = matches[1].replace(/['"]/g, '');
+                            }
+                        }
+                        a.download = filename;
+                        document.body.appendChild(a);
+                        a.click();
+                        window.URL.revokeObjectURL(downloadUrl);
+                        a.remove();
+                        
+                        showStatus('success');
+                    } else {
+                        // Jika gagal, server akan mengirim JSON error
+                        const errorData = await response.json();
+                        throw new Error(errorData.error || 'Terjadi kesalahan yang tidak diketahui.');
+                    }
+                } catch (error) {
+                    showStatus('error', error.message);
+                } finally {
+                    checkProcessButtonState(); // Mengaktifkan kembali tombol jika perlu
+                }
+            }
+
+            // --- Event Listeners ---
+
+            // Saat template dipilih
+            templateSelect.addEventListener('change', () => {
+                const selectedKey = templateSelect.value;
+                if (selectedKey && presets[selectedKey]) {
+                    keywordsInput.value = presets[selectedKey].fields;
+                } else {
+                    keywordsInput.value = '';
+                }
+                checkProcessButtonState();
+            });
+
+            // Saat file dipilih
+            fileUpload.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    selectedFile = e.target.files[0];
+                    fileUploadText.innerHTML = `<span class="font-semibold">${selectedFile.name}</span>`;
+                    fileDropArea.classList.add('border-emerald-500', 'bg-emerald-50');
+                    checkProcessButtonState();
+                }
+            });
+
+            // Drag and drop listeners
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                fileDropArea.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }, false);
+            });
+            ['dragenter', 'dragover'].forEach(eventName => {
+                fileDropArea.addEventListener(eventName, () => fileDropArea.classList.add('bg-gray-200'), false);
+            });
+            ['dragleave', 'drop'].forEach(eventName => {
+                fileDropArea.addEventListener(eventName, () => fileDropArea.classList.remove('bg-gray-200'), false);
+            });
+            fileDropArea.addEventListener('drop', (e) => {
+                if (e.dataTransfer.files.length > 0) {
+                    fileUpload.files = e.dataTransfer.files;
+                    // Memicu event change secara manual
+                    const changeEvent = new Event('change');
+                    fileUpload.dispatchEvent(changeEvent);
+                }
+            });
+
+            // Saat tombol proses diklik
+            processButton.addEventListener('click', processDocument);
+
+            // --- Inisialisasi ---
+            loadPresets();
+            checkProcessButtonState(); // Inisialisasi status tombol
+        });
+    </script>
+</body>
+</html>
