@@ -1,0 +1,24 @@
+# File environment
+.env
+
+# Folder virtual environment
+venv/
+
+# Folder konfigurasi
+config/
+
+# File Python yang ingin diabaikan
+ekstraksi.py
+ekstraksiClaude.py
+manage.py
+
+# Database
+db.sqlite3
+
+# File gambar uji coba
+ujiCobaInvoice.jpg
+
+# File editor/IDE
+*.vscode/
+__pycache__/
+*.pyc
